@@ -68,8 +68,7 @@ public:
 
   auto size() -> std::size_t { return m_size; }
 
-  auto upgrade(this inplace_vector<T, Default_Size> &&self) noexcept(
-      std::is_nothrow_move_assignable_v<T>) -> std::vector<T> {
+  auto upgrade(this inplace_vector<T, Default_Size> &&self) -> std::vector<T> {
     // potentially optimize for if the data is tribially constructible
     return self.as_span() | std::views::as_rvalue |
            std::ranges::to<std::vector>();
