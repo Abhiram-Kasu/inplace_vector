@@ -51,9 +51,9 @@ public:
     return &ref;
   }
 
-  operator const std::span<T>() const {
-    return std::span<T>(m_data.data(), m_size);
-  }
+  auto as_span() { return std::span<T>(m_data.data(), m_size); }
+
+  operator const std::span<T>() const { return as_span(); }
   operator std::span<T>() { return std::span<T>(m_data.data(), m_size); }
 
   auto operator[](std::size_t index) {
@@ -63,4 +63,16 @@ public:
 
     return m_data[index];
   }
+
+  // Iterator stuff
+  using iterator = typename std::span<T>::iterator;
+  using const_iterator = typename std::span<const T>::iterator;
+
+  iterator begin() noexcept { return as_span().begin(); }
+  iterator end() noexcept { return as_span().end(); }
+
+  const_iterator begin() const noexcept { return as_span().begin(); }
+  const_iterator end() const noexcept { return as_span().end(); }
+  const_iterator cbegin() const noexcept { return begin(); }
+  const_iterator cend() const noexcept { return end(); }
 };
