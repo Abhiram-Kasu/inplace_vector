@@ -1,6 +1,5 @@
 #include "inplace_vector.hpp"
 #include <cassert>
-#include <format>
 #include <type_traits>
 auto main() -> int {
   auto vec = inplace_vector<int, 24>{};

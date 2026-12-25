@@ -1,9 +1,7 @@
 #pragma once
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <expected>
-#include <initializer_list>
 #include <memory>
 #include <ranges>
 #include <span>
