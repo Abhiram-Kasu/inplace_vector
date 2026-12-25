@@ -11,7 +11,14 @@
 #include <utility>
 #include <vector>
 
-template <typename T, std::size_t Default_Size> struct inplace_vector {
+// About 1mib, was the lowest I could find
+static constexpr auto StackSizeUpperBound = 1024uz * 1024uz;
+
+template <typename T, std::size_t Default_Size>
+  requires(not std::is_reference_v<T> and
+           sizeof(T) * Default_Size < StackSizeUpperBound)
+
+struct inplace_vector {
 public:
   using ValueType = T;
   struct OutOfSpaceError {};
@@ -20,6 +27,11 @@ public:
 private:
   std::array<T, Default_Size> m_data{};
   std::size_t m_size{0};
+
+  template <typename Source, typename Destination>
+  using copy_const_t =
+      std::conditional_t<std::is_const_v<std::remove_reference_t<Source>>,
+                         const Destination, Destination>;
 
 public:
   inplace_vector() {}
@@ -53,17 +65,31 @@ public:
     return &ref;
   }
 
-  auto as_span() { return std::span<T>(m_data.data(), m_size); }
+  auto as_span(this auto &&self) -> decltype(auto) {
+    return std::span(self.m_data.data(), self.m_size);
+  }
 
   operator const std::span<T>() const { return as_span(); }
   operator std::span<T>() { return std::span<T>(m_data.data(), m_size); }
 
-  auto operator[](std::size_t index) {
-    if (index >= m_size) {
-      return std::unexpected{InvalidIndexError{}};
+  auto operator[](this auto &&self, std::size_t index) -> decltype(auto) {
+    if (index >= self.m_size) {
+      throw InvalidIndexError{};
     }
+    return self.m_data[index];
+  }
 
-    return m_data[index];
+  // cant use decltype auto here since we have std::expected
+  auto operator[](this auto &&self, std::size_t begin,
+                  std::size_t length) noexcept
+      -> std::expected<std::span<copy_const_t<decltype(self), T>>,
+                       InvalidIndexError> {
+    if (begin > self.m_size - 1)
+      return std::unexpected{InvalidIndexError{}};
+    if (begin + length > self.m_size - 1)
+      return std::unexpected{InvalidIndexError{}};
+
+    return self.as_span().subspan(begin, length);
   }
 
   auto size() -> std::size_t { return m_size; }
