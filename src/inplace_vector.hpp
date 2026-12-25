@@ -5,9 +5,11 @@
 #include <expected>
 #include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <span>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 template <typename T, std::size_t Default_Size> struct inplace_vector {
 public:
@@ -64,6 +66,14 @@ public:
     return m_data[index];
   }
 
+  auto size() -> std::size_t { return m_size; }
+
+  auto upgrade(this inplace_vector<T, Default_Size> &&self) noexcept(
+      std::is_nothrow_move_assignable_v<T>) -> std::vector<T> {
+    // potentially optimize for if the data is tribially constructible
+    return self.as_span() | std::views::as_rvalue |
+           std::ranges::to<std::vector>();
+  }
   // Iterator stuff
   using iterator = typename std::span<T>::iterator;
   using const_iterator = typename std::span<const T>::iterator;
